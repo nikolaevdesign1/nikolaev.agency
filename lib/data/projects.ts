@@ -7,8 +7,8 @@ export type Media = {
   alt?: string;
 };
 
-/** Where a block sits on the project page: after About, in the main content (default) or after Results. */
-export type BlockPlace = "about" | "content" | "results";
+/** Where a block sits: right after that text section. `content` is the Problem section. */
+export type BlockPlace = "statement" | "about" | "content" | "problem" | "results";
 
 export type ProjectBlock = (
   | { type: "media"; media: Media; caption?: string }
@@ -17,6 +17,8 @@ export type ProjectBlock = (
   | { type: "media3"; items: [Media, Media, Media] }
   /** Two by two. */
   | { type: "media4"; items: [Media, Media, Media, Media] }
+  /** One or two rows, each with one, two or three pictures or videos. */
+  | { type: "rows"; rows: { items: Media[] }[] }
   | { type: "text"; label: string; text: string }
   | { type: "credits"; rows: { role: string; name: string }[] }
 ) & { place?: BlockPlace };

@@ -66,30 +66,161 @@ add_action('add_meta_boxes', function () {
     add_meta_box('nk_project', 'Case page', 'nk_project_box', 'project', 'normal', 'high');
 });
 
+add_action('admin_enqueue_scripts', function (string $hook) {
+    if (!in_array($hook, ['post.php', 'post-new.php'], true)) {
+        return;
+    }
+    $screen = get_current_screen();
+    if (!$screen || $screen->post_type !== 'project') {
+        return;
+    }
+    wp_enqueue_media();
+    wp_enqueue_script(
+        'nk-case-media',
+        NK_URI . '/assets/case-media.js',
+        ['jquery', 'media-editor'],
+        nk_asset_version('assets/case-media.js'),
+        true
+    );
+});
+
+/** Text sections that can be followed by one or two media rows. */
+function nk_media_sections(): array
+{
+    return [
+        'statement' => 'Media after the statement',
+        'about' => 'Media after About',
+        'problem' => 'Media after Problem',
+        'results' => 'Media after Results',
+    ];
+}
+
 function nk_project_box(WP_Post $post): void
 {
     wp_nonce_field('nk_project_save', 'nk_project_nonce');
-    echo '<style>.nk-f{margin:0 0 14px}.nk-f label{display:block;font-weight:600;margin-bottom:4px}.nk-f input[type=text],.nk-f textarea{width:100%}.nk-f textarea.nk-json{font-family:monospace;font-size:12px}.nk-f p{margin:4px 0 0;color:#646970}</style>';
+    echo '<style>
+.nk-f{margin:0 0 14px}.nk-f label{display:block;font-weight:600;margin-bottom:4px}
+.nk-f input[type=text],.nk-f textarea{width:100%}.nk-f textarea.nk-json{font-family:monospace;font-size:12px}
+.nk-f p,.nk-gallery p{margin:4px 0 0;color:#646970}
+.nk-gallery{margin:-6px 0 18px;padding:12px;background:#f6f7f7;border:1px solid #dcdcde}
+.nk-row{margin-top:10px;padding-top:10px;border-top:1px solid #dcdcde}
+.nk-slots{display:flex;gap:10px;margin-top:8px}
+.nk-slot{flex:1;min-width:0;background:#fff;border:1px solid #dcdcde;padding:8px}
+.nk-slot img,.nk-slot video{display:block;width:100%;max-height:88px;object-fit:cover;background:#111;margin-bottom:8px}
+.nk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nk-bar .button.is-active{background:#1d2327;color:#fff;border-color:#1d2327}
+</style>';
+
+    $media_after = array_keys(nk_media_sections());
     foreach (nk_project_fields() as $key => [$label, $kind, $hint]) {
+        if ($key === 'video' || $key === 'blocks') {
+            continue;
+        }
         $value = get_post_meta($post->ID, 'nk_' . $key, true);
         $id = 'nk_' . $key;
         echo '<div class="nk-f">';
-        if ($kind === 'checkbox') {
+        if ($key === 'cover') {
+            $video = (string) get_post_meta($post->ID, 'nk_video', true);
+            echo '<label>Cover</label>';
+            echo '<div id="nk-cover" class="nk-picker" data-cover="' . esc_attr($value) . '" data-video="' . esc_attr($video) . '">';
+            echo '<div class="nk-bar">';
+            echo '<button type="button" class="button nk-kind" data-kind="image">Image</button>';
+            echo '<button type="button" class="button nk-kind" data-kind="video">Video</button>';
+            echo '<button type="button" class="button button-primary nk-add">Add</button>';
+            echo '<button type="button" class="button nk-remove">Remove</button>';
+            echo '</div><div class="nk-preview"></div>';
+            printf('<input type="hidden" id="nk_cover" name="nk_cover" value="%s">', esc_attr($value));
+            printf('<input type="hidden" id="nk_video" name="nk_video" value="%s">', esc_attr($video));
+            echo '</div>';
+            echo '<p>Add an image or a video. It replaces a typed-in address.</p>';
+        } elseif ($kind === 'checkbox') {
             printf('<label><input type="checkbox" name="%1$s" value="1" %2$s> %3$s</label>', esc_attr($id), checked($value, '1', false), esc_html($label));
         } else {
             printf('<label for="%1$s">%2$s</label>', esc_attr($id), esc_html($label));
             if ($kind === 'text') {
                 printf('<input type="text" id="%1$s" name="%1$s" value="%2$s">', esc_attr($id), esc_attr($value));
             } else {
-                $rows = $kind === 'json' ? ($key === 'blocks' ? 10 : 4) : 4;
+                $rows = $kind === 'json' ? 4 : 4;
                 printf('<textarea id="%1$s" name="%1$s" rows="%3$d" class="%4$s">%2$s</textarea>', esc_attr($id), esc_textarea($value), $rows, $kind === 'json' ? 'nk-json' : '');
             }
-        }
-        if ($hint) {
-            printf('<p>%s</p>', esc_html($hint));
+            if ($hint) {
+                printf('<p>%s</p>', esc_html($hint));
+            }
         }
         echo '</div>';
+        if (in_array($key, $media_after, true)) {
+            $title = nk_media_sections()[$key];
+            echo '<div class="nk-gallery" data-section="' . esc_attr($key) . '">';
+            echo '<strong>' . esc_html($title) . '</strong>';
+            echo '<p>One or two rows. Each row is 1, 2 or 3 across. Add picks an image or a video from the library.</p>';
+            echo '<div class="nk-rows"></div>';
+            echo '<p><button type="button" class="button nk-add-row">Add row</button></p>';
+            echo '</div>';
+        }
     }
+    $blocks = (string) get_post_meta($post->ID, 'nk_blocks', true);
+    printf('<textarea id="nk_blocks" name="nk_blocks" hidden>%s</textarea>', esc_textarea($blocks));
+}
+
+function nk_clean_media($value): ?array
+{
+    if (!is_array($value)) {
+        return null;
+    }
+    $src = esc_url_raw((string) ($value['src'] ?? ''));
+    if ($src === '') {
+        return null;
+    }
+    $media = [
+        'type' => (($value['type'] ?? '') === 'video') ? 'video' : 'image',
+        'src' => $src,
+    ];
+    $alt = sanitize_text_field((string) ($value['alt'] ?? ''));
+    $poster = esc_url_raw((string) ($value['poster'] ?? ''));
+    if ($alt !== '') {
+        $media['alt'] = $alt;
+    }
+    if ($poster !== '') {
+        $media['poster'] = $poster;
+    }
+    return $media;
+}
+
+function nk_clean_blocks(array $blocks): array
+{
+    $clean = [];
+    foreach ($blocks as $block) {
+        if (!is_array($block)) {
+            continue;
+        }
+        $type = (string) ($block['type'] ?? '');
+        $place = (string) ($block['place'] ?? '');
+        $places = ['statement', 'about', 'content', 'problem', 'results'];
+        $kept = in_array($place, $places, true) ? ['place' => $place] : [];
+        if ($type === 'rows' && is_array($block['rows'] ?? null)) {
+            $rows = [];
+            foreach (array_slice($block['rows'], 0, 2) as $row) {
+                $items = [];
+                foreach (array_slice($row['items'] ?? [], 0, 3) as $item) {
+                    $media = nk_clean_media($item);
+                    if ($media) {
+                        $items[] = $media;
+                    }
+                }
+                if ($items) {
+                    $rows[] = ['items' => $items];
+                }
+            }
+            if ($rows) {
+                $clean[] = array_merge(['type' => 'rows', 'rows' => $rows], $kept);
+            }
+            continue;
+        }
+        if (in_array($type, ['media', 'media2', 'media3', 'media4', 'text', 'credits'], true)) {
+            $clean[] = $block;
+        }
+    }
+    return $clean;
 }
 
 add_action('save_post_project', function (int $post_id) {
@@ -112,8 +243,12 @@ add_action('save_post_project', function (int $post_id) {
         if ($kind === 'json') {
             $raw = trim($raw);
             // Invalid JSON is kept out, so a typo can't break the page; the previous value stays.
-            if ($raw !== '' && json_decode($raw) === null) {
+            $decoded = $raw === '' ? [] : json_decode($raw, true);
+            if ($raw !== '' && $decoded === null) {
                 continue;
+            }
+            if ($key === 'blocks') {
+                $raw = wp_json_encode(nk_clean_blocks(is_array($decoded) ? $decoded : []));
             }
             update_post_meta($post_id, $name, $raw);
         } elseif ($kind === 'textarea') {

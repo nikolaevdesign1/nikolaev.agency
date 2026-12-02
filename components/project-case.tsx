@@ -63,6 +63,23 @@ function Block({ block }: { block: ProjectBlock }) {
       </div>
     );
   }
+  if (block.type === "rows") {
+    return (
+      <div className="mt-10 flex flex-col gap-3 md:mt-16 md:gap-4">
+        {block.rows.map((row, i) => {
+          const count = Math.min(3, row.items.length);
+          const cols = count === 3 ? "md:grid-cols-3" : count === 2 ? "md:grid-cols-2" : "";
+          return (
+            <div key={i} className={`grid items-start gap-3 md:gap-4 ${cols}`}>
+              {row.items.slice(0, 3).map((item, j) => (
+                <MediaView key={j} media={item} className={ROUND} />
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (block.type === "text") return <TextSection label={block.label} text={block.text} />;
   return (
     <section className="mt-20 grid gap-6 md:mt-28 md:grid-cols-12 md:gap-x-6">
@@ -217,7 +234,8 @@ export function ProjectCase({
 }) {
   const cover = coverOf(project);
   const blocks = project.blocks ?? [];
-  const at = (place: BlockPlace) => blocks.filter((block) => (block.place ?? "content") === place);
+  const at = (...places: BlockPlace[]) =>
+    blocks.filter((block) => places.includes(block.place ?? "content"));
   const categories = Array.from(new Set([project.category, ...project.services])).filter(Boolean);
   const hasCredits = blocks.some((block) => block.type === "credits");
 
@@ -259,13 +277,16 @@ export function ProjectCase({
         ) : null}
 
         {project.statement ? <TextSection label="In short" text={project.statement} large /> : null}
+        {at("statement").map((block, i) => (
+          <Block key={`s${i}`} block={block} />
+        ))}
         <TextSection label="About" text={project.about?.trim() || project.summary} />
         {at("about").map((block, i) => (
           <Block key={`a${i}`} block={block} />
         ))}
 
         {project.problem?.trim() ? <TextSection label="Problem" text={project.problem} /> : null}
-        {at("content").map((block, i) => (
+        {at("content", "problem").map((block, i) => (
           <Block key={`c${i}`} block={block} />
         ))}
 
