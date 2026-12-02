@@ -219,7 +219,7 @@ function Capabilities() {
       <div className="grid gap-10 md:grid-cols-12 md:gap-x-4">
         <div className="md:col-span-5">
           <div className="md:sticky md:top-36">
-            <p className="text-[clamp(1.15rem,1.5vw,1.5rem)] leading-none">Capabilities</p>
+            <p className="text-[clamp(1.15rem,1.5vw,1.5rem)] leading-none">Directions</p>
             <div className="relative mt-6 aspect-[3/4] w-[min(100%,432px)]">
               {/* Soft floor shadow drawn by the page, under the transparent canvas. */}
               <div
@@ -256,8 +256,7 @@ function Capabilities() {
                 <p className="reveal-line text-[clamp(1.15rem,1.5vw,1.5rem)] leading-tight">
                   <span>{direction.label}</span>
                 </p>
-                <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground/[0.06] px-3 py-1.5 font-mono text-[11px] text-foreground/70">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                <span className="mt-3 inline-flex items-center rounded-full bg-foreground/[0.06] px-3 py-1.5 font-mono text-[11px] text-foreground/70">
                   Soon · February 2027
                 </span>
               </div>
@@ -288,14 +287,10 @@ function SectionTitle({ title, count, live = false }: { title: string; count: nu
   );
 }
 
-/** Small "still growing" marker with a blinking dot. */
+/** Small "still growing" marker. */
 function LiveBadge({ label = "In progress" }: { label?: string }) {
   return (
-    <span className="inline-flex w-fit items-center gap-2 rounded-full bg-ink-foreground/[0.08] px-3 py-1.5 font-mono text-[11px] text-ink-foreground/80">
-      <span aria-hidden="true" className="relative flex size-2">
-        <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-70" />
-        <span className="relative size-2 rounded-full bg-accent" />
-      </span>
+    <span className="inline-flex w-fit items-center rounded-full bg-ink-foreground/[0.08] px-3 py-1.5 font-mono text-[11px] text-ink-foreground/80">
       {label}
     </span>
   );
@@ -333,13 +328,7 @@ function Awards() {
         ))}
         <div role="row" className="grid grid-cols-[1fr_3.5rem_2fr] gap-x-4 border-b border-ink-foreground/20 py-4 text-ink-muted md:grid-cols-[5fr_1fr_6fr]">
           <span role="cell">More in progress</span>
-          <span role="cell" className="flex items-center justify-end gap-2 text-ink-foreground">
-            <span aria-hidden="true" className="relative flex size-2">
-              <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-70" />
-              <span className="relative size-2 rounded-full bg-accent" />
-            </span>
-            +
-          </span>
+          <span role="cell" className="text-right text-ink-foreground">+</span>
           <span role="cell">New submissions and results on the way</span>
         </div>
         <div role="row" className="grid grid-cols-[1fr_3.5rem_2fr] gap-x-4 py-4 text-ink-muted md:grid-cols-[5fr_1fr_6fr]">
@@ -412,7 +401,10 @@ function SupportTimeline() {
       frame = 0;
       const rect = node.getBoundingClientRect();
       const vh = window.innerHeight;
-      setProgress(Math.min(1, Math.max(0, (vh * 0.85 - rect.top) / (vh * 0.55))));
+      // Finish on the last step while the four labels are still fully on screen.
+      const start = vh * 0.92;
+      const end = vh * 0.62;
+      setProgress(Math.min(1, Math.max(0, (start - rect.top) / (start - end))));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -430,11 +422,11 @@ function SupportTimeline() {
   return (
     <div ref={ref} className="relative mt-16 md:mt-24">
       {/* rail: horizontal on desktop, vertical on phones */}
-      <div aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-ink-foreground/20 md:bottom-auto md:left-0 md:top-[5px] md:h-px md:w-[calc(75%+1.125rem+5px)]" />
+      <div aria-hidden="true" className="absolute left-[5px] top-2 bottom-2 w-px bg-ink-foreground/20 md:bottom-auto md:left-[5px] md:top-[5px] md:h-px md:w-[75%]" />
       <div
         aria-hidden="true"
-        className="absolute left-0 top-[5px] hidden h-px bg-accent transition-[width] duration-200 md:block"
-        style={{ width: `calc((75% + 1.125rem + 5px) * ${progress})` }}
+        className="absolute left-[5px] top-[5px] hidden h-px bg-accent md:block"
+        style={{ width: `calc(75% * ${progress})` }}
       />
       <div
         aria-hidden="true"

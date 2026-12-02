@@ -73,11 +73,11 @@ export default async function ArticlePage({
           </Link>{" "}
           / {article.category}
         </p>
-        <h1 className="mt-3 max-w-4xl font-serif text-4xl font-medium leading-[1.06] md:text-6xl">{article.title}</h1>
-        <ArticleMeta article={article} className="mt-3" />
+        <h1 className="mt-8 max-w-5xl font-serif text-4xl font-medium leading-[1.02] md:mt-12 md:text-7xl">{article.title}</h1>
+        <ArticleMeta article={article} className="mt-6" />
 
         {article.cover ? (
-          <div className="mt-6 overflow-hidden rounded-[12px] bg-surface ring-1 ring-border">
+          <div className="mt-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={article.cover} alt="" className="block h-auto w-full" />
           </div>
@@ -96,7 +96,7 @@ export default async function ArticlePage({
                 <img
                   src={next.cover}
                   alt=""
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  className="h-full w-full object-cover transition duration-500 ease-out group-hover:brightness-110"
                 />
               ) : null}
             </div>

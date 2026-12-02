@@ -17,13 +17,14 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     let instance: { destroy: () => void } | null = null;
     let cancelled = false;
 
+    const projectPage = /^\/projects\/.+/.test(pathname);
     void import("locomotive-scroll").then(({ default: LocomotiveScroll }) => {
       if (cancelled) return;
       instance = new LocomotiveScroll({
         lenisOptions: {
-          lerp: 0.075,
+          lerp: projectPage ? 0.055 : 0.075,
           smoothWheel: true,
-          wheelMultiplier: 0.95,
+          wheelMultiplier: projectPage ? 0.8 : 0.95,
           // layers with their own smooth scroll (the projects list) keep their wheel events
           prevent: (node: HTMLElement) => node.hasAttribute("data-own-lenis"),
         },

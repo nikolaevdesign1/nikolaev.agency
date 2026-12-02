@@ -18,7 +18,7 @@ const marginNotes = [
 
 export function Footer() {
   const pathname = usePathname();
-  if (pathname === "/contact") return null;
+  if (pathname === "/contact" || pathname?.startsWith("/contact/")) return null;
 
   return (
     <footer

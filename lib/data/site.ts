@@ -39,6 +39,8 @@ export const site = {
   cornerSocial: [
     { label: "X (Twitter)", href: "https://x.com/oleg_nikolaev1" },
     { label: "Behance", href: "https://www.behance.net/oleg_nikolaev1" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/nikolaevdesign1/" },
+    { label: "Instagram", href: "https://www.instagram.com/nikolaev_design1/" },
   ],
 } as const;
 

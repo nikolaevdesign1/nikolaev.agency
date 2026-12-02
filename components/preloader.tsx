@@ -6,9 +6,9 @@ import { LogoCube } from "@/components/logo-cube";
 
 const CELL = 16;
 const DIGITS = "0123456789";
-const MIN_MS = 1800;
-const MIN_MS_NAV = 1800;
-const EXIT_MS = 1100;
+const MIN_MS = 700;
+const MIN_MS_NAV = 420;
+const EXIT_MS = 520;
 
 function hash(n: number) {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b);
@@ -101,7 +101,7 @@ export function Preloader() {
       if (!state.loaded && elapsed > 6000) state.loaded = true;
       // progress: eases toward 90% while loading, completes once the page is loaded
       if (!state.exitAt) {
-        const target = state.loaded && elapsed > minMs ? 100 : Math.min(90, elapsed / 22);
+        const target = state.loaded && elapsed > minMs ? 100 : Math.min(90, elapsed / 8);
         state.progress += (target - state.progress) * 0.08;
         if (state.loaded && elapsed > minMs && state.progress > 99.4) {
           state.progress = 100;

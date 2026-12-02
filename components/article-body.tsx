@@ -29,7 +29,7 @@ function Block({ block }: { block: ArticleBlock }) {
   if (block.type === "list") {
     const Tag = block.ordered ? "ol" : "ul";
     return (
-      <Tag className={`mt-6 flex flex-col gap-2 pl-6 text-[17px] leading-[1.7] text-foreground/85 ${block.ordered ? "list-decimal" : "list-disc"}`}>
+      <Tag className="mt-8 flex list-none flex-col gap-4 text-[17px] leading-[1.7] text-foreground/85">
         {block.items.map((item, i) => (
           <li key={i}>
             <RichText as="span" text={item} />
@@ -45,15 +45,12 @@ function Block({ block }: { block: ArticleBlock }) {
       </blockquote>
     );
   }
-  if (block.type === "divider") return <hr className="my-12 border-border" />;
+  if (block.type === "divider") return null;
   if (block.type === "image") {
     return (
       <figure className="my-10">
-        <div className="overflow-hidden rounded-[12px] bg-surface ring-1 ring-border">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={block.src} alt={block.alt} loading="lazy" decoding="async" className="block h-auto w-full" />
-        </div>
-        {block.alt ? <figcaption className="mt-2 font-mono text-[12px] text-muted">{block.alt}</figcaption> : null}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={block.src} alt="" loading="lazy" decoding="async" className="block h-auto w-full" />
       </figure>
     );
   }
@@ -155,9 +152,9 @@ export function ArticleBody({ article }: { article: Article }) {
         <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
       </div>
 
-      <div className="mt-10 grid gap-12 md:mt-14 md:grid-cols-12 md:gap-x-8">
+      <div className="mt-10 grid gap-16 md:mt-16 md:grid-cols-12 md:gap-x-16">
         <aside className="md:col-span-4">
-          <div className="md:sticky md:top-28">
+          <div className="md:sticky md:top-28 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto">
             {headings.length > 0 ? (
               <>
                 <details className="md:hidden" open={false}>
@@ -212,6 +209,7 @@ export function ArticleBody({ article }: { article: Article }) {
             {article.content.slice(midpoint).map((block, i) => (
               <Block key={midpoint + i} block={block} />
             ))}
+            <ServiceBanner />
 
             {article.socials.length > 0 ? (
             <div className="mt-12 border-t border-border pt-6">

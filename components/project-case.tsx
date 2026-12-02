@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/projects";
 import { MediaView } from "@/components/media-view";
 import { AmbientTextField } from "@/components/ambient-text-field";
+import { ProjectTile } from "@/components/project-tile";
 
 function coverOf(project: Project): Media | null {
   if (project.video) return { type: "video", src: project.video, poster: project.cover };
@@ -205,12 +206,12 @@ function Decor({ project, index, total }: { project: Project; index?: number; to
 
 export function ProjectCase({
   project,
-  next,
+  following = [],
   index,
   total,
 }: {
   project: Project;
-  next?: Project;
+  following?: Project[];
   index?: number;
   total?: number;
 }) {
@@ -225,6 +226,13 @@ export function ProjectCase({
       <Decor project={project} index={index} total={total} />
 
       <div className="relative gutter">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-3 pt-8 font-mono text-[12px] text-muted">
+          <Link href="/projects" className="transition-colors hover:text-foreground">
+            Projects
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-foreground">{project.title}</span>
+        </nav>
         <div data-case-title="" className="pt-6 md:pt-10">
           <div className="flex items-start justify-between gap-6">
             <AwardPlaques awards={awardsOf(project)} />
@@ -285,38 +293,12 @@ export function ProjectCase({
           </section>
         ) : null}
 
-        {next ? (
-          <Link
-            href={`/projects/${next.slug}`}
-            replace
-            className="group mt-24 grid overflow-hidden rounded-[12px] bg-ink text-ink-foreground md:mt-32 md:grid-cols-[1fr_1.2fr]"
-          >
-            <div className="aspect-[3/2] overflow-hidden bg-[#1c1c1c] md:aspect-auto md:min-h-[22rem]">
-              {next.cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={next.cover}
-                  alt=""
-                  loading="lazy"
-                  draggable={false}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                />
-              ) : null}
-            </div>
-            <div className="flex flex-col justify-between gap-10 p-8 md:p-12">
-              <p className="font-mono text-[12px] text-ink-muted">Next project</p>
-              <div>
-                <p className="font-mono text-[12px] text-ink-muted">
-                  {[next.category, next.year, next.place?.city ?? next.location].filter(Boolean).join("  ·  ")}
-                </p>
-                <p className="mt-3 font-serif text-3xl font-medium leading-tight md:text-5xl">{next.title}</p>
-                <p className="mt-4 line-clamp-2 text-[15px] leading-relaxed text-ink-foreground/70">{next.summary}</p>
-              </div>
-              <span aria-hidden="true" className="text-3xl transition-transform duration-300 group-hover:translate-x-3">
-                →
-              </span>
-            </div>
-          </Link>
+        {following.length > 0 ? (
+          <div className="mt-24 grid gap-10 md:mt-32 md:grid-cols-2 md:gap-6">
+            {following.map((item) => (
+              <ProjectTile key={item.slug} project={item} index={0} />
+            ))}
+          </div>
         ) : null}
       </div>
     </article>

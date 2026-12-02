@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { legacySlugs } from "@/lib/data/case-texts";
 import { getProjects } from "@/lib/content/store";
-import { ProjectModal } from "@/components/project-modal";
 import { ProjectCase } from "@/components/project-case";
 import { JsonLd } from "@/components/json-ld";
 import { absoluteUrl, pageMeta, shareImage } from "@/lib/seo";
@@ -42,10 +41,12 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
   const project = projects[index];
-  const next = projects[(index + 1) % projects.length];
+  const following = [1, 2]
+    .map((step) => projects[(index + step) % projects.length])
+    .filter((item) => item.slug !== project.slug);
 
   return (
-    <ProjectModal title={project.title} slug={project.slug}>
+    <div className="bg-background pt-28 text-foreground md:pt-32">
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -62,11 +63,11 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       />
       <ProjectCase
         project={project}
-        next={next.slug === project.slug ? undefined : next}
+        following={following}
         index={index}
         total={projects.length}
       />
-    </ProjectModal>
+    </div>
   );
 }
 

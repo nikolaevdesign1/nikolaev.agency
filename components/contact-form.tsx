@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { ThankYouDialog } from "@/components/thank-you-dialog";
 type Status = "idle" | "submitting" | "success" | "error";
@@ -18,12 +18,30 @@ const fieldClass =
 
 const MESSAGE_MAX = 1000;
 
+type Captcha = { a: number; b: number; exp: number; token: string };
+
 export function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [captcha, setCaptcha] = useState<Captcha | null>(null);
+  const [answer, setAnswer] = useState("");
+
+  const loadCaptcha = () => {
+    fetch("/api/captcha")
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data: Captcha) => {
+        setCaptcha(data);
+        setAnswer("");
+      })
+      .catch(() => setCaptcha(null));
+  };
+
+  useEffect(() => {
+    loadCaptcha();
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +52,13 @@ export function ContactForm() {
     const formData = new FormData(form);
     if (reason) formData.set("reason", reason);
     if (file) formData.set("attachment", file);
+    if (captcha) {
+      formData.set("captcha_a", String(captcha.a));
+      formData.set("captcha_b", String(captcha.b));
+      formData.set("captcha_exp", String(captcha.exp));
+      formData.set("captcha_token", captcha.token);
+      formData.set("captcha", answer.trim());
+    }
 
     try {
       const res = await fetch("/api/contact", {
@@ -52,9 +77,12 @@ export function ContactForm() {
       setReason(null);
       setMessage("");
       setFile(null);
+      setAnswer("");
+      loadCaptcha();
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong.");
+      loadCaptcha();
     }
   }
 
@@ -62,6 +90,14 @@ export function ContactForm() {
     <>
     <ThankYouDialog open={status === "success"} onClose={() => setStatus("idle")} />
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <input
+        type="text"
+        name="company_website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute left-[-9999px] h-0 w-0 opacity-0"
+      />
       <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
         <Field
           index="01"
@@ -164,6 +200,21 @@ export function ContactForm() {
           onChange={(event) => setFile(event.target.files?.[0] ?? null)}
         />
       </div>
+
+      <label className="flex max-w-xs flex-col">
+        <input
+          name="captcha"
+          inputMode="numeric"
+          required
+          value={answer}
+          onChange={(event) => setAnswer(event.target.value)}
+          placeholder="Answer"
+          className={fieldClass}
+        />
+        <p className="mt-3 font-mono text-[11px] text-muted">
+          05 / {captcha ? `What is ${captcha.a} + ${captcha.b}?` : "Loading the check…"}*
+        </p>
+      </label>
 
       <div className="flex items-center gap-6">
         <button

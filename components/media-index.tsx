@@ -171,7 +171,7 @@ function Hero({ article }: { article: Article }) {
               src={article.cover}
               alt=""
               draggable={false}
-              className="h-full w-full select-none object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              className="h-full w-full select-none object-cover transition duration-500 ease-out group-hover:brightness-110"
             />
           ) : null}
         </div>
@@ -203,7 +203,7 @@ function Banner({ article }: { article: Article }) {
               src={article.cover}
               alt=""
               draggable={false}
-              className="h-full w-full select-none object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              className="h-full w-full select-none object-cover transition duration-500 ease-out group-hover:brightness-110"
             />
           ) : null}
         </div>
