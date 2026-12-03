@@ -287,3 +287,107 @@ add_action('after_setup_theme', function () {
     add_theme_support('post-thumbnails');
     add_theme_support('editor-styles');
 });
+
+/** The projects list is the release order: drag a row, the site follows. */
+add_action('pre_get_posts', function (WP_Query $query) {
+    if (!is_admin() || !$query->is_main_query() || $query->get('post_type') !== 'project') {
+        return;
+    }
+    if (isset($_GET['orderby'])) {
+        return;
+    }
+    $query->set('orderby', 'menu_order');
+    $query->set('order', 'ASC');
+});
+
+add_filter('edit_project_per_page', fn() => 100);
+
+add_filter('manage_project_posts_columns', function (array $columns): array {
+    return ['nk_order' => '<span class="screen-reader-text">Order</span>'] + $columns;
+});
+
+add_action('manage_project_posts_custom_column', function (string $column) {
+    if ($column === 'nk_order') {
+        echo '<span class="nk-drag" title="Drag to set the order">↕</span>';
+    }
+});
+
+add_action('admin_notices', function () {
+    $screen = get_current_screen();
+    if (!$screen || $screen->id !== 'edit-project') {
+        return;
+    }
+    echo '<div class="notice notice-info"><p>Drag a project by the arrow to set the release order. The top one is first on the site.</p></div>';
+});
+
+add_action('admin_enqueue_scripts', function (string $hook) {
+    if ($hook !== 'edit.php') {
+        return;
+    }
+    $screen = get_current_screen();
+    if (!$screen || $screen->post_type !== 'project') {
+        return;
+    }
+    wp_enqueue_script('jquery-ui-sortable');
+    wp_enqueue_script(
+        'nk-project-order',
+        NK_URI . '/assets/project-order.js',
+        ['jquery', 'jquery-ui-sortable'],
+        nk_asset_version('assets/project-order.js'),
+        true
+    );
+    wp_add_inline_script('nk-project-order', 'window.nkProjectOrder=' . wp_json_encode([
+        'nonce' => wp_create_nonce('nk_project_order'),
+    ]) . ';', 'before');
+});
+
+add_action('admin_head', function () {
+    $screen = get_current_screen();
+    if (!$screen || $screen->id !== 'edit-project') {
+        return;
+    }
+    echo '<style>.column-nk_order{width:32px}.nk-drag{cursor:grab;font-size:16px;color:#787c82}.ui-sortable-helper{background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.12)}</style>';
+});
+
+/** Give every project its own number once, so the list does not jump the first time it sorts by order. */
+add_action('admin_init', function () {
+    if (get_option('nk_project_order_ready')) {
+        return;
+    }
+    if (!current_user_can('edit_posts')) {
+        return;
+    }
+    $posts = get_posts([
+        'post_type' => 'project',
+        'post_status' => 'any',
+        'numberposts' => -1,
+        'orderby' => 'date',
+        'order' => 'DESC',
+    ]);
+    $orders = array_unique(array_map(fn($post) => (int) $post->menu_order, $posts));
+    if (count($posts) > 1 && count($orders) === 1) {
+        global $wpdb;
+        foreach ($posts as $order => $post) {
+            $wpdb->update($wpdb->posts, ['menu_order' => $order], ['ID' => $post->ID]);
+            clean_post_cache($post->ID);
+        }
+    }
+    update_option('nk_project_order_ready', '1', false);
+});
+
+add_action('wp_ajax_nk_project_order', function () {
+    check_ajax_referer('nk_project_order', 'nonce');
+    if (!current_user_can('edit_posts')) {
+        wp_send_json_error(null, 403);
+    }
+    $ids = array_values(array_filter(array_map('intval', (array) ($_POST['ids'] ?? []))));
+    global $wpdb;
+    foreach ($ids as $order => $id) {
+        if (get_post_type($id) !== 'project') {
+            continue;
+        }
+        $wpdb->update($wpdb->posts, ['menu_order' => $order], ['ID' => $id]);
+        clean_post_cache($id);
+    }
+    wp_send_json_success();
+});
