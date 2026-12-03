@@ -55,7 +55,7 @@ function nk_project_fields(): array
         'behance' => ['Behance URL', 'text', ''],
         'url' => ['Live site URL', 'text', ''],
         'credits' => ['Credits', 'textarea', 'One per line: Design: Oleg Nikolaev'],
-        'awards' => ['Awards (JSON)', 'json', '[{"source":"Behance","title":"Featured in Behance UI/UX","url":"https://…"}]'],
+        'awards' => ['Awards (JSON)', 'json', 'One object per award, separated by a comma. source: Behance, Awwwards or CSSDA.'],
         'links' => ['Links (JSON)', 'json', '[{"label":"Website","url":"https://…"}]'],
         'place' => ['Place on the globe (JSON)', 'json', '{"city":"London","lat":51.51,"lon":-0.13}'],
         'blocks' => ['Page blocks (JSON)', 'json', '[{"type":"media","media":{"type":"image","src":"https://…"},"caption":"…"}]'],
@@ -223,6 +223,56 @@ function nk_clean_blocks(array $blocks): array
     return $clean;
 }
 
+/**
+ * JSON from the project box. A missing comma between objects is filled in,
+ * because that is the typo that used to make Awards look like it never saved.
+ * Returns null when the text still cannot be read.
+ */
+function nk_decode_json(string $raw)
+{
+    $raw = trim($raw);
+    if ($raw === '') {
+        return [];
+    }
+    $decode = function (string $text) {
+        $value = json_decode($text, true);
+        return json_last_error() === JSON_ERROR_NONE ? $value : null;
+    };
+    $decoded = $decode($raw);
+    if ($decoded !== null) {
+        return $decoded;
+    }
+    $fixed = str_replace(["\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"], ['"', '"', "'", "'"], $raw);
+    $fixed = preg_replace('/,\s*([}\]])/', '$1', $fixed);
+    $fixed = preg_replace('/([}\]])\s*(?=[{\[])/', '$1,', $fixed);
+    return $decode($fixed);
+}
+
+function nk_clean_awards($decoded): array
+{
+    if (!is_array($decoded)) {
+        return [];
+    }
+    $clean = [];
+    foreach ($decoded as $award) {
+        if (!is_array($award)) {
+            continue;
+        }
+        $source = sanitize_text_field((string) ($award['source'] ?? ''));
+        $title = sanitize_text_field((string) ($award['title'] ?? ''));
+        if ($source === '' && $title === '') {
+            continue;
+        }
+        $item = ['source' => $source, 'title' => $title];
+        $url = esc_url_raw((string) ($award['url'] ?? ''));
+        if ($url !== '') {
+            $item['url'] = $url;
+        }
+        $clean[] = $item;
+    }
+    return $clean;
+}
+
 add_action('save_post_project', function (int $post_id) {
     if (!isset($_POST['nk_project_nonce']) || !wp_verify_nonce($_POST['nk_project_nonce'], 'nk_project_save')) {
         return;
@@ -233,23 +283,31 @@ add_action('save_post_project', function (int $post_id) {
     if (!current_user_can('edit_post', $post_id)) {
         return;
     }
-    foreach (nk_project_fields() as $key => [, $kind]) {
+    $rejected = [];
+    foreach (nk_project_fields() as $key => [$label, $kind]) {
         $name = 'nk_' . $key;
         if ($kind === 'checkbox') {
             update_post_meta($post_id, $name, isset($_POST[$name]) ? '1' : '');
             continue;
         }
-        $raw = isset($_POST[$name]) ? wp_unslash($_POST[$name]) : '';
+        if (!isset($_POST[$name])) {
+            continue;
+        }
+        $raw = wp_unslash($_POST[$name]);
         if ($kind === 'json') {
-            $raw = trim($raw);
-            // Invalid JSON is kept out, so a typo can't break the page; the previous value stays.
-            $decoded = $raw === '' ? [] : json_decode($raw, true);
-            if ($raw !== '' && $decoded === null) {
+            $decoded = nk_decode_json($raw);
+            if ($decoded === null) {
+                $rejected[] = $label;
                 continue;
             }
             if ($key === 'blocks') {
-                $raw = wp_json_encode(nk_clean_blocks(is_array($decoded) ? $decoded : []));
+                $decoded = nk_clean_blocks(is_array($decoded) ? $decoded : []);
+            } elseif ($key === 'awards') {
+                $decoded = nk_clean_awards($decoded);
             }
+            $raw = $decoded === [] || $decoded === null
+                ? ''
+                : wp_json_encode($decoded, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
             update_post_meta($post_id, $name, $raw);
         } elseif ($kind === 'textarea') {
             update_post_meta($post_id, $name, sanitize_textarea_field($raw));
@@ -257,6 +315,23 @@ add_action('save_post_project', function (int $post_id) {
             update_post_meta($post_id, $name, sanitize_text_field($raw));
         }
     }
+    if ($rejected) {
+        set_transient('nk_json_error_' . get_current_user_id(), $rejected, 60);
+    }
+});
+
+add_action('admin_notices', function () {
+    $screen = get_current_screen();
+    if (!$screen || $screen->base !== 'post' || $screen->post_type !== 'project') {
+        return;
+    }
+    $rejected = get_transient('nk_json_error_' . get_current_user_id());
+    if (!$rejected) {
+        return;
+    }
+    delete_transient('nk_json_error_' . get_current_user_id());
+    $verb = count($rejected) > 1 ? 'were' : 'was';
+    echo '<div class="notice notice-error"><p>' . esc_html(implode(' and ', $rejected) . " {$verb} not saved. The text is not valid JSON, so the previous value stayed.") . '</p></div>';
 });
 
 /** Article extras: share links mirrored on other platforms. */

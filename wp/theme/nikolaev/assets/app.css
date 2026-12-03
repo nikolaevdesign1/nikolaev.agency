@@ -1712,6 +1712,9 @@
   .pt-8 {
     padding-top: calc(var(--spacing) * 8);
   }
+  .pt-9 {
+    padding-top: calc(var(--spacing) * 9);
+  }
   .pt-10 {
     padding-top: calc(var(--spacing) * 10);
   }
@@ -2471,6 +2474,10 @@
       --tw-translate-x: calc(var(--spacing) * 3);
       translate: var(--tw-translate-x) var(--tw-translate-y);
     }
+    :is(:where(.group):hover .group-hover\:translate-y-1\.5) {
+      --tw-translate-y: calc(var(--spacing) * 1.5);
+      translate: var(--tw-translate-x) var(--tw-translate-y);
+    }
     :is(:where(.group):hover .group-hover\:scale-105) {
       --tw-scale-x: 105%;
       --tw-scale-y: 105%;
@@ -2931,10 +2938,6 @@
     .md\:shrink-0 {
       flex-shrink: 0;
     }
-    .md\:-translate-y-1\.5 {
-      --tw-translate-y: calc(var(--spacing) * -1.5);
-      translate: var(--tw-translate-x) var(--tw-translate-y);
-    }
     .md\:scale-\[1\.2\] {
       scale: 1.2;
     }
@@ -3158,12 +3161,6 @@
     @supports (color: color-mix(in lab, red, red)) {
       .md\:ring-ink-foreground\/10 {
         --tw-ring-color: color-mix(in oklab, var(--ink-foreground) 10%, transparent);
-      }
-    }
-    @media (hover: hover) {
-      :is(:where(.group):hover .md\:group-hover\:translate-y-0) {
-        --tw-translate-y: 0px;
-        translate: var(--tw-translate-x) var(--tw-translate-y);
       }
     }
   }
