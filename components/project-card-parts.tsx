@@ -57,9 +57,9 @@ function awardTabs(project: Awarded): { label: string; title: string }[] {
 export function AwardBadge({ project }: { project: Awarded }) {
   const tabs = awardTabs(project);
   if (tabs.length === 0) return null;
-  const hole = "radial-gradient(circle at 50% 18px, transparent 4.5px, #000 5px)";
+  const hole = "radial-gradient(circle at 50% 20px, transparent 4.5px, #000 5px)";
   return (
-    <div className="pointer-events-none absolute left-4 top-4 z-10 flex items-start gap-1.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-1.5">
+    <div className="pointer-events-none absolute left-4 top-0 z-10 flex items-start gap-1.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-1.5">
       {tabs.map((tab) => (
         <div key={tab.label} title={tab.title} className="drop-shadow-[0_6px_10px_rgba(0,0,0,0.22)]">
           <span

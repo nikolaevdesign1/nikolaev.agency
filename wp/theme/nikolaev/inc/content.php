@@ -52,8 +52,8 @@ function nk_project_fields(): array
         'about' => ['About', 'textarea', 'Paragraphs separated by an empty line.'],
         'problem' => ['Problem', 'textarea', ''],
         'results' => ['Results', 'textarea', ''],
-        'behance' => ['Behance URL', 'text', ''],
-        'url' => ['Live site URL', 'text', ''],
+        'behance' => ['Behance URL', 'text', 'Button on the project page.'],
+        'url' => ['Website URL', 'text', 'Button on the project page. The page shows these two only.'],
         'credits' => ['Credits', 'textarea', 'One per line: Design: Oleg Nikolaev'],
         'awards' => ['Awards (JSON)', 'json', 'One object per award, separated by a comma. source: Behance, Awwwards or CSSDA.'],
         'links' => ['Links (JSON)', 'json', '[{"label":"Website","url":"https://…"}]'],
@@ -113,7 +113,7 @@ function nk_project_box(WP_Post $post): void
 
     $media_after = array_keys(nk_media_sections());
     foreach (nk_project_fields() as $key => [$label, $kind, $hint]) {
-        if ($key === 'video' || $key === 'blocks') {
+        if ($key === 'video' || $key === 'blocks' || $key === 'links') {
             continue;
         }
         $value = get_post_meta($post->ID, 'nk_' . $key, true);
@@ -318,6 +318,21 @@ add_action('save_post_project', function (int $post_id) {
     if ($rejected) {
         set_transient('nk_json_error_' . get_current_user_id(), $rejected, 60);
     }
+    // The case page has two buttons. Award links are not among them.
+    $buttons = [];
+    $behance = esc_url_raw((string) get_post_meta($post_id, 'nk_behance', true));
+    $website = esc_url_raw((string) get_post_meta($post_id, 'nk_url', true));
+    if ($behance !== '') {
+        $buttons[] = ['label' => 'Behance', 'url' => $behance];
+    }
+    if ($website !== '') {
+        $buttons[] = ['label' => 'Website', 'url' => $website];
+    }
+    update_post_meta(
+        $post_id,
+        'nk_links',
+        $buttons ? wp_json_encode($buttons, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) : ''
+    );
 });
 
 add_action('admin_notices', function () {

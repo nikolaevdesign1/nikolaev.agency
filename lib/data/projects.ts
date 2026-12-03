@@ -237,11 +237,19 @@ export function countryFlag(location: string) {
   return "🇺🇸";
 }
 
-/** The project's links; older records keep the site and Behance in their own fields. */
+/** Behance, then the live site. Award pages stay on the plaques, not in these buttons. */
 export function linksOf(project: Pick<Project, "links" | "url" | "behance">): ProjectLink[] {
-  if (project.links && project.links.length > 0) return project.links.filter((link) => link.url.trim());
+  const links = (project.links ?? []).filter((link) => link.url.trim());
+  const find = (test: (link: ProjectLink) => boolean) => links.find(test)?.url.trim() ?? "";
+  const behance =
+    find((link) => /behance/i.test(link.label) || /behance\./i.test(link.url)) || project.behance?.trim() || "";
+  const website =
+    find((link) => /website|live site|^site$/i.test(link.label.trim())) ||
+    project.url?.trim() ||
+    find((link) => !/behance\.|awwwards\.|cssdesignawards\./i.test(link.url) && !/behance|awwwards|cssda|css design/i.test(link.label)) ||
+    "";
   const list: ProjectLink[] = [];
-  if (project.url) list.push({ label: "Website", url: project.url });
-  if (project.behance) list.push({ label: "Behance", url: project.behance });
+  if (behance) list.push({ label: "Behance", url: behance });
+  if (website && website !== behance) list.push({ label: "Website", url: website });
   return list;
 }
