@@ -104,9 +104,9 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${caslon.variable} ${mono.variable} h-full antialiased`}
+      className={`${caslon.variable} ${mono.variable} min-h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">
+      <body className="flex min-h-screen flex-col font-sans">
         <SmoothScroll>
           <>
             <Preloader />

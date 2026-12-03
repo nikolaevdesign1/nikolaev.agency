@@ -13,7 +13,7 @@ if ($nk_route['type'] === '404') {
 $nk_data = nk_page_data($nk_route);
 $nk_meta = nk_meta($nk_route, $nk_data);
 ?><!doctype html>
-<html <?php language_attributes(); ?> class="h-full antialiased">
+<html <?php language_attributes(); ?> class="min-h-full antialiased">
 <head>
 <meta charset="<?php bloginfo('charset'); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,7 +22,7 @@ $nk_meta = nk_meta($nk_route, $nk_data);
 <?php nk_head($nk_meta); ?>
 <?php wp_head(); ?>
 </head>
-<body class="flex min-h-full flex-col font-sans">
+<body class="flex min-h-screen flex-col font-sans">
 <?php wp_body_open(); ?>
 <div id="nk-root" style="display:contents">
 <?php require NK_DIR . '/inc/fallback.php'; ?>
