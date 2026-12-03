@@ -189,6 +189,33 @@ const caseTexts: Record<string, Partial<Project> & { slug: string }> = {
     problem: "Ice cream is sold in a freezer full of competitors, and the buyer decides in seconds. A new brand without any identity has no chance there.\n\nFroki needed a recognisable presence in retail: something that catches the eye, is easy to remember and feels warm and fun.",
     results: "Froki got a complete visual identity built for retail: a memorable character, a bold colour system and a consistent language ready to use on packaging and beyond.",
   },
+  breakpoint: {
+    slug: "breakpoint",
+    title: "Break Point",
+    client: "Break Point Tennis Club",
+    category: "Sport",
+    location: "Miami, USA",
+    year: "2026",
+    services: ["Website", "UI/UX", "Art Direction", "Interaction Design"],
+    summary: "Website for Break Point, a tennis club in Coconut Grove, with booking drawn as a live 3D scene of the courts.",
+    behance: "https://www.behance.net/gallery/258466967/Breakpoint-Tennis-club-Website",
+    url: "https://www.breakpoint-club.com/",
+    awards: [
+      { source: "Awwwards", title: "Nominated", url: "https://www.awwwards.com/sites/breakpoint-tennis-club" },
+      { source: "CSSDA", title: "Special Kudos", url: "https://www.cssdesignawards.com/sites/breakpoint-tennis-club/50772/" },
+    ],
+    credits: ["UX/UI Design: Oleg Nikolaev"],
+    links: [
+      { label: "Behance", url: "https://www.behance.net/gallery/258466967/Breakpoint-Tennis-club-Website" },
+      { label: "Website", url: "https://www.breakpoint-club.com/" },
+    ],
+    coverCaption: "The club, and the booking scene that follows the schedule.",
+    statement: "Book the court in the light and weather of the hour you play.",
+    about: "Break Point is Alexander Milevski's tennis club in Coconut Grove, Miami. Sixteen courts, clay, hard, grass and padel, open early and lit late for people who play after work.\n\nThe site is the club on a screen: coaches, tournaments, memberships, and how to visit. Booking sits at the centre. It is a real-time 3D scene of the grounds, tied to the schedule. Courts fill and empty with training, rentals and the hour, and the light and weather follow the slot you choose, including a forecast for that time.",
+    problem: "A player comes to a club site for one answer: which court is free, and what it will feel like then. Most sites hide that behind a form, and the picture of the club never changes.\n\nBreak Point needed a place that explains the club and lets someone book without leaving it. The schedule, the time of day and the weather all change a court, so a static grid was the wrong model.",
+    results: "The club has a site for its services, tournaments and memberships, and a booking scene that reads the live schedule. Availability, sessions and rentals show on the courts, and the scene shifts with the hour and the likely weather for that slot.",
+    place: { city: "Miami", lat: 25.726, lon: -80.241 },
+  },
 };
 
 /** Old address -> new address, for links that were already shared. */
